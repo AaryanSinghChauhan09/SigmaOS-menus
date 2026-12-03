@@ -1,7 +1,7 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-menus — Application menu & menu database.
 //!
-//! XDG-compliant application menu system inspired by Omarchy/Hyprland launchers
+//! XDG-compliant application menu system SigmaOS-native component
 //! (Rofi, Wofi, Fuzzel). Provides desktop entry parsing, hierarchical menu tree
 //! building, keyword search/filtering, and category-based organisation.
 //!
