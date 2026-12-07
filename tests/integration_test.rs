@@ -1,4 +1,4 @@
-use sigmaos_desktop_component::{Category, DesktopEntry, MenuDatabase};
+use sigmaos_menus::{Category, DesktopEntry, MenuDatabase};
 
 #[test]
 fn integration_full_menu_workflow() {
