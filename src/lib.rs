@@ -27,6 +27,8 @@ pub enum MenuError {
     DuplicateEntry(String),
     /// Search query is empty.
     EmptyQuery,
+    /// Generic parse failure (bad Type, malformed file).
+    Parse(String),
 }
 
 impl fmt::Display for MenuError {
@@ -37,6 +39,7 @@ impl fmt::Display for MenuError {
             Self::EmptyCategory => write!(f, "category string must not be empty"),
             Self::DuplicateEntry(id) => write!(f, "duplicate desktop entry id: {id}"),
             Self::EmptyQuery => write!(f, "search query must not be empty"),
+            Self::Parse(m) => write!(f, "parse error: {m}"),
         }
     }
 }
@@ -226,6 +229,11 @@ impl MenuDatabase {
         Ok(())
     }
 
+    /// Iterate all entries.
+    pub fn entries(&self) -> impl Iterator<Item = &DesktopEntry> {
+        self.entries.values()
+    }
+
     /// Total number of entries.
     pub fn len(&self) -> usize {
         self.entries.len()
@@ -285,6 +293,67 @@ impl MenuDatabase {
     pub fn remove(&mut self, id: &str) -> Option<DesktopEntry> {
         self.entries.remove(id)
     }
+}
+
+// ── .desktop file parsing ────────────────────────────────────────────────────
+
+/// Parse a freedesktop `.desktop` file's `[Desktop Entry]` group into a
+/// `DesktopEntry`. Localized keys (`Name[de]`) are ignored; `Hidden=true`
+/// and `NoDisplay=true` map to `no_display`. `Type` other than `Application`
+/// yields `Err`.
+pub fn parse_desktop(id: &str, text: &str) -> Result<DesktopEntry, MenuError> {
+    let mut fields: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let mut in_entry = false;
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') {
+            in_entry = line.eq_ignore_ascii_case("[desktop entry]");
+            continue;
+        }
+        if !in_entry || line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if let Some((k, v)) = line.split_once('=') {
+            let key = k.trim().to_lowercase();
+            if key.contains('[') {
+                continue; // localized variant
+            }
+            fields.insert(key, v.trim().to_string());
+        }
+    }
+    let ty = fields
+        .get("type")
+        .map(String::as_str)
+        .unwrap_or("Application");
+    if !ty.eq_ignore_ascii_case("application") {
+        return Err(MenuError::Parse(format!("unsupported Type={ty}")));
+    }
+    let name = fields.get("name").cloned().unwrap_or_default();
+    let exec = fields.get("exec").cloned().unwrap_or_default();
+    if name.is_empty() {
+        return Err(MenuError::MissingName);
+    }
+    if exec.is_empty() {
+        return Err(MenuError::MissingExec);
+    }
+    let mut e = DesktopEntry::new(id, name, exec)?;
+    e.generic_name = fields.get("genericname").cloned();
+    e.icon = fields.get("icon").cloned();
+    e.comment = fields.get("comment").cloned();
+    e.no_display = fields
+        .get("nodisplay")
+        .or_else(|| fields.get("hidden"))
+        .is_some_and(|v| v.eq_ignore_ascii_case("true"));
+    e.terminal = fields
+        .get("terminal")
+        .is_some_and(|v| v.eq_ignore_ascii_case("true"));
+    if let Some(cats) = fields.get("categories") {
+        e = e.with_categories(cats)?;
+    }
+    if let Some(kw) = fields.get("keywords") {
+        e = e.with_keywords(kw);
+    }
+    Ok(e)
 }
 
 // ── Tests ───────────────────────────────────────────────────────────────
