@@ -129,7 +129,11 @@ pub struct DesktopEntry {
 
 impl DesktopEntry {
     /// Create a new desktop entry with validation.
-    pub fn new(id: impl Into<String>, name: impl Into<String>, exec: impl Into<String>) -> Result<Self, MenuError> {
+    pub fn new(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        exec: impl Into<String>,
+    ) -> Result<Self, MenuError> {
         let name = name.into();
         let exec = exec.into();
         if name.trim().is_empty() {
@@ -181,8 +185,14 @@ impl DesktopEntry {
     pub fn matches(&self, query: &str) -> bool {
         let q = query.to_lowercase();
         self.name.to_lowercase().contains(&q)
-            || self.generic_name.as_deref().map_or(false, |g| g.to_lowercase().contains(&q))
-            || self.comment.as_deref().map_or(false, |c| c.to_lowercase().contains(&q))
+            || self
+                .generic_name
+                .as_deref()
+                .is_some_and(|g| g.to_lowercase().contains(&q))
+            || self
+                .comment
+                .as_deref()
+                .is_some_and(|c| c.to_lowercase().contains(&q))
             || self.keywords.iter().any(|k| k.contains(&q))
             || self.id.to_lowercase().contains(&q)
     }
@@ -265,11 +275,8 @@ impl MenuDatabase {
 
     /// List all visible entries sorted by name.
     pub fn all_visible(&self) -> Vec<&DesktopEntry> {
-        let mut entries: Vec<&DesktopEntry> = self
-            .entries
-            .values()
-            .filter(|e| !e.no_display)
-            .collect();
+        let mut entries: Vec<&DesktopEntry> =
+            self.entries.values().filter(|e| !e.no_display).collect();
         entries.sort_by(|a, b| a.name.cmp(&b.name));
         entries
     }
@@ -329,8 +336,10 @@ mod tests {
     #[test]
     fn test_database_insert_and_search() {
         let mut db = MenuDatabase::new();
-        db.insert(DesktopEntry::new("ff", "Firefox", "firefox").unwrap()).unwrap();
-        db.insert(DesktopEntry::new("tb", "Thunderbird", "thunderbird").unwrap()).unwrap();
+        db.insert(DesktopEntry::new("ff", "Firefox", "firefox").unwrap())
+            .unwrap();
+        db.insert(DesktopEntry::new("tb", "Thunderbird", "thunderbird").unwrap())
+            .unwrap();
         assert_eq!(db.len(), 2);
 
         let results = db.search("fire").unwrap();
@@ -341,8 +350,11 @@ mod tests {
     #[test]
     fn test_database_duplicate_reject() {
         let mut db = MenuDatabase::new();
-        db.insert(DesktopEntry::new("ff", "Firefox", "firefox").unwrap()).unwrap();
-        let err = db.insert(DesktopEntry::new("ff", "Firefox2", "firefox2").unwrap()).unwrap_err();
+        db.insert(DesktopEntry::new("ff", "Firefox", "firefox").unwrap())
+            .unwrap();
+        let err = db
+            .insert(DesktopEntry::new("ff", "Firefox2", "firefox2").unwrap())
+            .unwrap_err();
         assert_eq!(err, MenuError::DuplicateEntry("ff".into()));
     }
 
@@ -354,13 +366,15 @@ mod tests {
                 .unwrap()
                 .with_categories("Network")
                 .unwrap(),
-        ).unwrap();
+        )
+        .unwrap();
         db.insert(
             DesktopEntry::new("vim", "Vim", "vim")
                 .unwrap()
                 .with_categories("Utility;TextEditor")
                 .unwrap(),
-        ).unwrap();
+        )
+        .unwrap();
         let cats = db.by_category();
         assert!(cats.contains_key(&Category::Network));
         assert!(cats.contains_key(&Category::Utility));

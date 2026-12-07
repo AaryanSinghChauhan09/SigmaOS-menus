@@ -1,4 +1,4 @@
-use sigmaos_desktop_component::{DesktopEntry, MenuDatabase, Category};
+use sigmaos_desktop_component::{Category, DesktopEntry, MenuDatabase};
 
 #[test]
 fn integration_full_menu_workflow() {
@@ -44,8 +44,10 @@ fn integration_full_menu_workflow() {
 #[test]
 fn integration_remove_and_search() {
     let mut db = MenuDatabase::new();
-    db.insert(DesktopEntry::new("app1", "App One", "app1").unwrap()).unwrap();
-    db.insert(DesktopEntry::new("app2", "App Two", "app2").unwrap()).unwrap();
+    db.insert(DesktopEntry::new("app1", "App One", "app1").unwrap())
+        .unwrap();
+    db.insert(DesktopEntry::new("app2", "App Two", "app2").unwrap())
+        .unwrap();
     assert_eq!(db.len(), 2);
 
     db.remove("app1");
