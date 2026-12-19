@@ -1,6 +1,6 @@
 ---
 name: sigmaos-menus-maintenance
-description: Maintain SigmaOS-menus (system): Application menu & menu database
+description: "Maintain SigmaOS-menus (system): Application menu & menu database"
 ---
 
 # SigmaOS-menus Maintenance & Parity Skill
