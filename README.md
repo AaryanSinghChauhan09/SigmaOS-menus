@@ -19,6 +19,20 @@ XDG directory scanning and .desktop file I/O
 
 12 tests (10 unit + 2 integration) passing with cargo test --offline
 
+## Quick start
+
+```sh
+cargo build --release
+cargo run --release -- --help
+# or install: cargo install --path .
+```
+
+## What's next
+
+- Declared next milestone: XDG directory scanning and .desktop file I/O
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## Build & Test
 
 ```sh
